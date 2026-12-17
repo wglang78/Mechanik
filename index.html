@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mechanik an der Realschule: Lernplattformen</title>
+<style>
+  :root{--ink:#1d2430;--muted:#5f6b7a;--line:#e2e6ec;--yellow:#ffd54a;--navy:#13213a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#f5f6f8;line-height:1.55}
+  header{background:radial-gradient(ellipse at 85% 0%,rgba(60,110,200,.45),transparent 55%),linear-gradient(160deg,#16243b,#0a1220);color:#fff;padding:48px 24px 56px;position:relative;overflow:hidden}
+  header::before{content:"";position:absolute;left:0;top:0;width:60%;height:12px;background:repeating-linear-gradient(-45deg,var(--yellow) 0 16px,transparent 16px 32px);opacity:.6}
+  .wrap{max-width:1060px;margin:0 auto}
+  .kicker{letter-spacing:.14em;text-transform:uppercase;font-size:.8rem;color:#9fb6dd}
+  h1{font-size:2.6rem;margin:8px 0 10px;line-height:1.1}
+  h1 span{background:var(--yellow);color:#111;padding:0 12px;border-radius:8px;font-style:italic}
+  header p{max-width:640px;color:#cdd8ea;margin:0}
+  main{padding:32px 24px 60px}
+  h2{display:flex;align-items:center;gap:12px;font-size:1.35rem;margin:10px 0 16px}
+  h2 .tag{background:var(--navy);color:#fff;font-size:.85rem;padding:4px 12px;border-radius:99px;letter-spacing:.04em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-bottom:34px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(20,30,50,.14)}
+  .card img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+  .card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .card b{font-size:1.15rem}
+  .card p{margin:0;color:var(--muted);font-size:.92rem}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+  .chips span{font-size:.75rem;background:#eef1f5;color:var(--muted);padding:3px 9px;border-radius:99px}
+  .go{font-weight:700;color:#0f5bd6;margin-top:6px}
+  .soon{border:2px dashed #c9d1dc;background:transparent;border-radius:16px;padding:24px;color:var(--muted);display:grid;place-items:center;text-align:center;min-height:200px}
+  footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 24px 30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker">Physik · Realschule</div>
+    <h1>Mechanik <span>interaktiv</span></h1>
+    <p>Lernplattformen zu den Mechanik-Themen der Realschule: mit Fällen aus dem Alltag, Animationen, Übungen mit Sofort-Feedback und kleinen Tests. Funktioniert im Browser auf iPad und Computer.</p>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <h2>Jahrgangsstufe 10 <span class="tag">WPFG II/III</span></h2>
+    <div class="grid">
+      <a class="card" href="10II-III/Der_Fall_Lindenstrasse/">
+        <img src="10II-III/Der_Fall_Lindenstrasse/vorschau.jpg" alt="Der Fall Lindenstraße: Unfallanalyse bei Nacht">
+        <div class="body">
+          <b>Der Fall Lindenstraße</b>
+          <p>Ein Auffahrunfall, ein Anwalt mit einer Ausrede und acht physikalische Spuren. Löse den Fall mit Mechanik.</p>
+          <div class="chips"><span>Zeit-Weg-Diagramme</span><span>Geschwindigkeit</span><span>beschleunigte Bewegung</span><span>F = m · a</span><span>kinetische Energie</span><span>freier Fall</span><span>Impuls</span><span>Stöße</span></div>
+          <div class="go">Ermittlung starten →</div>
+        </div>
+      </a>
+      <div class="soon">Weitere Lernplattformen<br>folgen.</div>
+    </div>
+  </div>
+</main>
+<footer>Fortschritt und Antworten werden nur auf dem eigenen Gerät gespeichert. Mit „💾 Sichern“ lässt sich der Stand als Datei sichern und abgeben.</footer>
+</body>
+</html>

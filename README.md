@@ -29,7 +29,7 @@ Dazu kommen Rollenwahl (Lea oder Tom), Animationen, Tests zur Sicherung, eine Pr
 
 ## Datenschutz
 
-Fortschritt und Antworten werden nur im Browser des jeweiligen Geräts gespeichert. Es werden keine Daten an einen Server übertragen. Über „💾 Sichern“ lässt sich der Stand als Datei sichern.
+Fortschritt und Antworten werden nur im Browser des jeweiligen Geräts gespeichert. Es werden keine Daten an einen Server übertragen. Über „💾 Sichern“ entsteht eine Datei, die alle Antworten lesbar zeigt und zugleich den kompletten Spielstand zum Wiederladen enthält.
 
 ## Neue Lernplattform hinzufügen
 

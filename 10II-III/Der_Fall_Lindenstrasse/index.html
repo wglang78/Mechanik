@@ -429,8 +429,8 @@
       <input class="sname" id="sname" placeholder="Dein Name (für die Sicherung)" oninput="state.name=this.value.trim();save()">
       <button class="sbtn save" onclick="saveBackup()">💾 Zwischenspeichern<small>Stand als Datei herunterladen</small></button>
       <button class="sbtn load" onclick="openLoad()">📂 Stand laden<small>Datei oder Code</small></button>
-      <input type="file" id="loadfile" accept=".json,application/json,application/octet-stream,text/plain" style="display:none" onchange="loadBackup(this)">
-      <button class="sbtn report" onclick="exportReport()">📄 Antworten-Übersicht<small>alle Antworten als Datei (zum Abgeben oder Drucken)</small></button>
+      <input type="file" id="loadfile" accept=".html,.htm,.json,text/html,application/json,application/octet-stream,text/plain" style="display:none" onchange="loadBackup(this)">
+      <button class="sbtn report" onclick="viewReport()">👀 Meine Antworten ansehen<small>Übersicht aller Eingaben (gespeichert wird mit „Sichern“)</small></button>
       <div class="lastsave" id="lastsave"></div>
     </div>
     <ul class="guide" id="guide"></ul>
@@ -1143,7 +1143,9 @@ function roleBubble(sid){
 function miaBubble(sid){ return MIA_TXT[sid] ? `<div class="bubble mia"><img src="${AV.mia}" alt=""><div><b>Mia fragt:</b>${MIA_TXT[sid]}</div></div>` : ""; }
 function roleExtra(s){
   const r = role(); const t = THEMEN.find(x=>x.nr===+s.nr); if(!r || !t) return "";
-  if(state.role==="tom") return `<div class="card rolex"><h3>🔧 Toms Praxisauftrag (freiwillig)</h3><p style="margin:0">${t.idee}. Probiere es aus und notiere deine Messwerte auf dem Arbeitsblatt (S. 4).</p></div>`;
+  if(state.role==="tom"){ const tk = "tom-"+s.id;
+    return `<div class="card rolex"><h3>🔧 Toms Praxisauftrag (freiwillig)</h3><p style="margin-top:0">${t.idee}. Probiere es aus und notiere hier deine Messwerte und Beobachtungen (auch auf dem Arbeitsblatt, S. 4).</p>
+    <textarea rows="3" placeholder="Messwerte, Beobachtungen …" style="width:100%;padding:8px;border:1px solid #c9d1dc;border-radius:7px;font:inherit" oninput="state.akte['${tk}']=this.value;save()">${esc(state.akte[tk]||"")}</textarea></div>`; }
   const key = "lea-"+s.id;
   return `<div class="card rolex"><h3>🖋️ Leas Gutachterfrage</h3><p style="margin-top:0"><b>${t.lf}</b> Beantworte die Frage in 2–3 Sätzen mit Fachbegriffen und mindestens einer Zahl aus dem Fall.</p>
     <textarea rows="3" style="width:100%;padding:8px;border:1px solid #c9d1dc;border-radius:7px;font:inherit" oninput="state.akte['${key}']=this.value;save()">${esc(state.akte[key]||"")}</textarea></div>`;
@@ -1239,16 +1241,17 @@ const pad = n => String(n).padStart(2,"0");
 function backupData(){
   const d = new Date(), stamp = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
   const name = (state.name||"").replace(/[^A-Za-zÄÖÜäöüß0-9 _-]/g,"").trim();
-  return { text: JSON.stringify({app:"fallLindenstrasse", version:1, saved:d.toISOString(), name, state}),
-           file: `Fall_Lindenstrasse_${(name||"Spielstand").replace(/ /g,"_")}_${stamp}.json` };
+  const text = JSON.stringify({app:"fallLindenstrasse", version:2, saved:d.toISOString(), name, state});
+  return { text, html: buildReport(text).doc,
+           file: `Fall_Lindenstrasse_${(name||"Spielstand").replace(/ /g,"_")}_${stamp}.html` };
 }
 window.saveBackup = async () => {
   state.lastSave = new Date().toISOString(); save();
-  const {text, file} = backupData();
+  const {text, html, file} = backupData();
   let done = false;
   // 1) iPad/iPhone: Teilen-Menü („In Dateien sichern“)
   try{
-    const f = new File([text], file, {type:"application/json"});
+    const f = new File([html], file, {type:"text/html"});
     const touch = navigator.maxTouchPoints > 1;
     if(touch && navigator.canShare && navigator.canShare({files:[f]})){
       await navigator.share({files:[f], title:"Spielstand Der Fall Lindenstraße"});
@@ -1258,7 +1261,7 @@ window.saveBackup = async () => {
   // 2) normaler Download
   if(!done){
     try{
-      const blob = new Blob([text], {type:"application/octet-stream"});
+      const blob = new Blob([html], {type:"text/html"});
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file;
       document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
       done = true;
@@ -1268,11 +1271,11 @@ window.saveBackup = async () => {
   // 3) Sicherheitsnetz: in eingebetteten Fenstern kann der Download still blockiert werden → Code anbieten
   const embedded = (()=>{ try{ return window.self !== window.top; }catch(e){ return true; } })();
   if(!done || embedded) showSaveCode(text, file, done);
-  else showToast("💾 Gespeichert! Auf dem iPad: App „Dateien“ → Downloads.");
+  else showToast("💾 Gespeichert! Die Datei enthält alle Antworten. Auf dem iPad: App „Dateien“ → Downloads.");
 };
 function showSaveCode(text, file, triedDownload){
   modal(`<h3>💾 Spielstand sichern</h3>
-    <p>${triedDownload ? "Falls kein Download gestartet ist (das passiert in manchen Apps und Vorschaufenstern), kannst du deinen Stand auch als <b>Code</b> sichern:" : "Der Download ist hier nicht möglich. Sichere deinen Stand als <b>Code</b>:"}</p>
+    <p>${triedDownload ? "Falls kein Download gestartet ist (das passiert in manchen Apps und Vorschaufenstern), kannst du deinen Stand mit allen Antworten auch als <b>Code</b> sichern:" : "Der Download ist hier nicht möglich. Sichere deinen Stand mit allen Antworten als <b>Code</b>:"}</p>
     <ol><li>Tippe auf „Code kopieren“.</li><li>Füge ihn z. B. in eine Notiz, eine E-Mail an dich oder ein Dokument ein.</li><li>Zum Weitermachen: „Stand laden“ → Code einfügen.</li></ol>
     <textarea readonly id="savecode" rows="5">${esc(text)}</textarea>`,
     [["📋 Code kopieren", () => copyText(text)], ["Schließen", null]]);
@@ -1285,7 +1288,7 @@ function copyText(t){
 }
 window.openLoad = () => {
   modal(`<h3>📂 Spielstand laden</h3>
-    <p><b>Variante A:</b> gespeicherte Datei öffnen</p>
+    <p><b>Variante A:</b> gespeicherte Datei öffnen (Fall_Lindenstrasse_….html)</p>
     <button class="btn primary" onclick="document.getElementById('loadfile').click()">Datei auswählen …</button>
     <p style="margin-top:16px"><b>Variante B:</b> gespeicherten Code hier einfügen</p>
     <textarea id="loadcode" rows="4" placeholder='{"app":"fallLindenstrasse", …}'></textarea>
@@ -1294,7 +1297,10 @@ window.openLoad = () => {
 };
 function applyBackup(raw){
   try{
-    const data = JSON.parse(String(raw).trim());
+    let txt = String(raw).trim();
+    const m = txt.match(/<script[^>]*id="spielstand"[^>]*>([\s\S]*?)<\/script>/);
+    if(m) txt = m[1];
+    const data = JSON.parse(txt);
     if(data.app!=="fallLindenstrasse" || !data.state) throw new Error("falsche Datei");
     state = Object.assign({current:0, solved:{}, akte:{}, cloze:{}, test:{}, seen:{}}, data.state);
     if(!state.proj) state.proj = {tab:"video", topic:{}, checks:{}, plan:{}, quiz:[]};
@@ -1522,7 +1528,7 @@ function taskRow(label, t, key, noTries){
   return `<tr><td class="lbl">${label}</td><td><div class="qq">${e.q}</div><div class="aa">${e.a || '<i class="none">keine Antwort</i>'}</div></td>
     <td class="st">${solved ? '<span class="r-ok">✓ gelöst</span>' : e.ok===false ? '<span class="r-no">✗ falsch</span>' : e.ok===null ? '<span class="r-open">offen</span>' : '<span class="r-ok">✓</span>'}${noTries?"":`<br><small>${tries} Versuch${tries===1?"":"e"}</small>`}</td></tr>`;
 }
-function buildReport(){
+function buildReport(jsonText){
   const r = role(), now = new Date();
   const real = stations.filter(s=>s.id!=="start"), doneN = real.filter(stationDone).length;
   let html = `<h1>Antworten-Übersicht: Der Fall Lindenstraße</h1>
@@ -1534,7 +1540,7 @@ function buildReport(){
   stations.filter(s=>s.test).forEach(s=>{
     const pre = [s.id+"-", "in-"+s.id+"-", "mc-"+s.id+"-", "g-"+s.id+"-", "m-"+s.id+"-"];
     const touched = [state.ans, state.tries, state.cloze, state.solved].some(o => Object.keys(o||{}).some(k => pre.some(x => k.startsWith(x)) && o[k]!=="" && o[k]!==false))
-                    || state.test[s.id]!==undefined || !!state.akte["lea-"+s.id];
+                    || state.test[s.id]!==undefined || !!state.akte["lea-"+s.id] || !!state.akte["tom-"+s.id];
     if(!touched){ html += `<h2>${s.title}</h2><p class="none">Noch nicht bearbeitet.</p>`; return; }
     html += `<h2>${s.title}</h2>`;
     if(s.cloze){ let i=0; const txt = s.cloze.replace(/\{\{([^}]+)\}\}/g,(m,a)=>{ const v=state.cloze[s.id+"-c"+(i++)]; const ok = v ? a.split("|").some(x=>norm(x)===norm(v)) : null; return `<u>${v?esc(v):"____"}</u>${mark(ok)}`; });
@@ -1545,6 +1551,7 @@ function buildReport(){
     if(s.fall) html += taskRow("Fall-Aufgabe", s.fall, s.id+"-f");
     html += `</table>`;
     const lea = state.akte["lea-"+s.id]; if(lea) html += `<h3>Leas Gutachterfrage</h3><p class="txt">${esc(lea).replace(/\n/g,"<br>")}</p>`;
+    const tom = state.akte["tom-"+s.id]; if(tom) html += `<h3>Toms Praxisauftrag: Messwerte und Beobachtungen</h3><p class="txt">${esc(tom).replace(/\n/g,"<br>")}</p>`;
     html += `<h3>Test (zuletzt eingegebene Antworten)</h3><table class="grid">`;
     s.test.forEach((t,i)=>{ lookup[s.id+"-x"+i]=t; html += taskRow("Testfrage "+(i+1), t, s.id+"-x"+i, true); });
     html += `</table>`;
@@ -1555,12 +1562,13 @@ function buildReport(){
   Object.entries(PROJ).forEach(([k,pr])=>{
     const n = pr.checks.filter((_,i)=>P0.checks&&P0.checks[k+i]).length;
     html += `<h3>${pr.icon} ${pr.name}: ${n} von ${pr.checks.length} Checklistenpunkten</h3>`;
+    html += `<ul class="chk">${pr.checks.map((c,i)=>`<li>${P0.checks&&P0.checks[k+i]?'<span class="r-ok">☑</span>':'<span class="r-open">☐</span>'} ${c}</li>`).join("")}</ul>`;
     if(k!=="quiz"){ const t = P0.topic&&P0.topic[k] ? THEMEN[P0.topic[k]-1] : null; const d=(P0.plan&&P0.plan[k])||{};
       html += `<p>Thema: ${t? "Spur "+t.nr+" – "+t.t : "–"}</p>`;
-      const rows = pr.plan.hints.map((hint,i)=>{ const vals = pr.plan.felder.map((f,j)=>d[i+"-"+j]).filter(Boolean); return vals.length ? `<li><b>${k==="video"?"Szene":"Folie"} ${i+1}:</b> ${vals.map(esc).join(" · ")}</li>` : ""; }).join("");
+      const rows = pr.plan.hints.map((hint,i)=>{ const parts = pr.plan.felder.map((f,j)=>d[i+"-"+j] ? `<i>${f}</i> ${esc(d[i+"-"+j])}` : "").filter(Boolean); return parts.length ? `<li><b>${k==="video"?"Szene":"Folie"} ${i+1}:</b> ${parts.join(" · ")}</li>` : ""; }).join("");
       html += rows ? `<ul>${rows}</ul>` : `<p class="none">noch nichts geplant</p>`;
     } else {
-      const q = P0.quiz||[]; html += q.length ? `<ol>${q.map(x=>`<li>(Spur ${x.spur}) ${esc(x.q)}<br><small>richtig: ${esc(x.opts[x.c])}</small></li>`).join("")}</ol>` : `<p class="none">noch keine Fragen</p>`;
+      const q = P0.quiz||[]; html += q.length ? `<ol>${q.map(x=>`<li><b>(Spur ${x.spur}${x.calc?", Rechenfrage":""})</b> ${esc(x.q)}<ul>${x.opts.map((o,j)=>`<li>${j===x.c?'<span class="r-ok">✔ '+esc(o)+'</span>':esc(o)}</li>`).join("")}</ul>${x.f?`<small>Feedback: ${esc(x.f)}</small>`:""}</li>`).join("")}</ol>` : `<p class="none">noch keine Fragen</p>`;
     }
   });
   const css = `body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2430;max-width:900px;margin:24px auto;padding:0 16px;line-height:1.45}
@@ -1571,10 +1579,19 @@ function buildReport(){
   u{text-decoration:none;border-bottom:2px solid #c9a24a;padding:0 3px;font-weight:600}
   .r-ok{color:#1f9d63;font-weight:700} .r-no{color:#c2410c;font-weight:700} .r-open{color:#8a96a8} .none{color:#8a96a8;font-style:italic}
   .cl,.txt{background:#fafbfc;border:1px solid #e2e6ec;border-radius:8px;padding:10px;line-height:2}
-  @media print{h2{-webkit-print-color-adjust:exact;print-color-adjust:exact} tr{break-inside:avoid}}`;
-  return {body: html, doc: "<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Antworten "
-    + esc(state.name||"") + ": Der Fall Lindenstraße</title><" + "style>" + css + "</" + "style></head><body>" + html + "</body></html>"};
+  .savebox-info{background:#e5f6ee;border:1px solid #bfe6d2;border-radius:10px;padding:10px 14px;margin:0 0 16px}
+  ul.chk{list-style:none;padding-left:4px} ul.chk li{margin:2px 0}
+  @media print{h2{-webkit-print-color-adjust:exact;print-color-adjust:exact} tr{break-inside:avoid} .savebox-info{display:none}}`;
+  const intro = `<div class="savebox-info"><b>💾 Das ist dein gesicherter Spielstand.</b> Er enthält alle deine Antworten. Zum Weiterarbeiten öffnest du die Lernplattform, tippst im Quick Guide (☰) auf <b>„📂 Stand laden“</b> und wählst diese Datei aus.</div>`;
+  const payload = (jsonText||"").replace(/</g,"\\u003c");
+  return {body: html, doc: "<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Spielstand und Antworten "
+    + esc(state.name||"") + ": Der Fall Lindenstraße</title><" + "style>" + css + "</" + "style></head><body>" + (jsonText?intro:"") + html
+    + (jsonText ? "<" + "script type=\"application/json\" id=\"spielstand\">" + payload + "</" + "script>" : "") + "</body></html>"};
 }
+window.viewReport = () => {
+  modal(`<h3>👀 Meine Antworten</h3><p class="unit">So sieht deine Übersicht aus. Mit „💾 Zwischenspeichern“ sicherst du sie zusammen mit deinem Spielstand als Datei, zum Weiterarbeiten oder zum Abgeben.</p>
+    <div class="repview">${buildReport().body}</div>`, [["💾 Jetzt sichern", () => { closeModal(); saveBackup(); return true; }], ["Schließen", null]]);
+};
 window.exportReport = async () => {
   const rep = buildReport(), d = new Date();
   const file = `Antworten_${(state.name||"Schueler").replace(/[^A-Za-zÄÖÜäöüß0-9_-]/g,"_")}_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.html`;
